@@ -1,0 +1,20 @@
+
+0 flagged items; counts: {}
+rule-of-three lists for manual review: 16
+    each of the two, clip by clip, and the final guess is
+    004 training clips, rerun the model, and see how far the
+    Shuffled weights, input replacement and the weight times contribution
+    the arithmetic of fusion, the choice of reference, and an overall preference that
+    utterance has a transcript, an audio clip and one of seven emotion
+    test set is neutral, so we report weighted and macro F1
+    keep everything else fixed, retrain only the gate, and watch how its weights
+    the text model, the data splits and the donors stay the
+    only the audio model, in four ways, and retrain the gate each
+    Hypotheses, their origin and outcome
+    At the midterm, with the class-prior correction and the gate recomputed after
+    or masking one input, as the explanation and see whether it beats
+    was our first method, on an earlier model, and two versions of it
+    lost points on novelty, risk and resources
+    In our models, agreement between the weight and an intervention is mostly
+    is designed, with a protocol fixed and a 100-pair annotation package
+sentences: 299, share with 8 to 20 words: 0.47, shortest 3, longest 182

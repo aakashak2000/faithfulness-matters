@@ -1,0 +1,256 @@
+\documentclass[10pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Faithfulness MATTERS: Does a Text and Audio Fusion Weight Explain\\ Which Input Drove an Emotion Prediction?}
+
+\author{Team 47: Tyler Beede, Amogh Inamdar, Jayant Nagpal, Aria Samandi, Ryan Sanchez, Aakash Kumar \\
+  CSCI 544, University of Southern California, Fall 2026 \\
+  \texttt{github.com/aakashak2000/faithfulness-matters}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Many emotion recognition models read both what was said (text) and how it was said (audio), and mix the two predictions with a learned weight. Papers and developers often read that weight as how much each input mattered. We test that reading on MELD with two models we built. Our test replaces one input of a clip with the same input from each of 8,004 training clips and asks which replacement moves the prediction more. At the midterm, the weight agreed with this swap test on 74\% of clips in a balanced model, 21 points above always answering text. Three controls change how that number should be read. First, a shuffled gate, which hands each clip another clip's weight and recomputes everything, agrees as often as the learned gate (78.9\% vs 78.3\%, with the gate held fixed during swaps), because the weight is itself a factor in the swap effect. Second, the swap verdict depends on the comparison clips: with the 50 most similar clips instead of all 8,004, the winning input changes on 16.7\% of clips, against 5.4\% for 50 random clips. Third, when we retrain the gate after damaging the audio model in four ways, it moves weight toward text every time, but a single fixed weight moves about as far in four of five cases, and per clip the gate tells which model is right only weakly (AUROC 0.59). A fusion weight describes how a model mixes its inputs. By itself it does not show which input mattered for a given clip.
+\end{abstract}
+
+\section{Introduction}
+
+\paragraph{What we tried to do.}
+Picture a program that listens to a line from a TV show and guesses the speaker's emotion. It has two parts. One part reads the words. The other part listens to the voice. A third, small part decides how much weight to give each of the two, clip by clip, and the final guess is the weighted mix. When the program says ``neutral'' and its weight on the words is 0.9, it is tempting to conclude that the words decided the answer and the voice was ignored. We wanted to find out whether that conclusion is safe. In plain terms: when the model's own weight says ``the words mattered more'', does the model actually depend more on the words for that clip?
+
+\paragraph{Who cares.}
+Gated fusion papers report these weights as the contribution or importance of each input \citep{liu2020group,he2026lpgnet}, and anyone debugging such a model will look at them first, because they come for free with every prediction. If the weight does not track what the model depends on, a developer will look in the wrong place, and a paper's claim about which input carries emotion will be wrong without anyone noticing. If the weight does track it, gated fusion comes with a cheap and honest explanation. Either answer tells builders how much to trust a number they already have.
+
+\paragraph{What we did.}
+We built text and audio emotion models on MELD \citep{poria2019meld} and measured each input's influence with a swap test: replace the text (or the audio) of a clip with the text (or audio) of each of 8,004 training clips, rerun the model, and see how far the score of the predicted emotion moves. The input whose replacement moves it more counts as more influential. We then asked how often the weight names that input. Our midterm report found that it does so far more often than a trivial rule in a balanced model. Since the midterm we tested the test itself, and this report is mostly about what those checks found.
+
+\paragraph{What we found.}
+(1) The agreement we measured at the midterm does not show that the gate learned anything about individual clips. A shuffled gate with the same weights given to the wrong clips agrees as often. (2) Which input ``mattered'' depends on what you compare against. Changing the comparison clips changes the answer for one clip in six in the balanced model. (3) Under controlled retraining, the gate mainly learns one overall mix of text and audio. Per clip it picks up only a weak signal about which model to trust, and it cannot spot clips with mismatched audio. (4) A learned score for when to trust a gate reading did not reliably beat a simple rule that follows from the fusion arithmetic.
+
+\paragraph{Contributions.}
+Shuffled weights, input replacement and the weight times contribution identity each have precedents (Section~\ref{sec:related}). What we add is their combination as an audit of a modality gate: a shuffled-gate control that recomputes the prediction, a measurement of how much the verdict depends on the comparison clips, and controlled retraining that shows what the gate learns instead.
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{How it is done today.}
+Gated fusion is a common way to combine text and audio for emotion. \citet{liu2020group} fuse speech and text with sigmoid gates and describe the result as ``interpretable contribution weights of each modality'' (their Sec.~3.6 averages gate values over test folds and concludes that text contributes more). \citet{he2026lpgnet} use softmax weights over modalities and say the gate ``adaptively assigns importance to each modality''. Neither checks the weights against what happens when an input changes. Reliability-weighted fusion \citep{zhang2023qmf,cao2024pdf} designs weights from uncertainty or confidence, with the goal of better accuracy. In those works the weight is part of the method and is not tested as an explanation.
+
+\paragraph{Limits of current practice.}
+Work on attention gives reasons for caution. \citet{jain2019attention} show that attention weights can be shuffled or replaced without changing predictions much, and \citet{wiegreffe2019attention} argue that such tests need careful baselines before concluding that weights are uninformative. \citet{jacovi2020faithful} ask that faithfulness claims be defined and graded. \citet{kobayashi2020attention} point out that a weight alone ignores the size of the vector it scales, which is the same as Linear SHAP's weight times deviation from the mean \citep{lundberg2017unified}. Two recent papers are closest to ours. \citet{moon2026quality} keep a fusion model fixed and permute reliability scores across test examples; accuracy drops only when the scores predict which modality is correct. They measure accuracy, and we measure explanation. \citet{deshmukh2026gate} find that learned feature gates in simulation-based inference for EEG disagree with retraining-based removal of features (Spearman about $-0.6$), and leave open what the gates track instead. For measuring reliance on a modality, \citet{hessel2020emap} average a model's output over other examples' values of one input, \citet{gat2021perceptual} permute a modality across samples, and \citet{jin2021msd} mask modalities to get per-instance saliency for training.
+
+\paragraph{What is new here.}
+Our swap test is close to \citet{hessel2020emap} and \citet{gat2021perceptual}, read at one clip's predicted class and compared with the model's own weight. Beyond that we add three things. Our shuffled control recomputes the prediction under each shuffled weight, which turned out to matter (Section~\ref{sec:res-shuffle}). We measure how much the per-clip verdict depends on the comparison clips; earlier work fixes one reference. And we retrain the gate under controlled damage to the audio model to see what it tracks. We expected this to work because each control isolates one alternative explanation of the agreement number: the arithmetic of fusion, the choice of reference, and an overall preference that needs no per-clip information.
+
+\section{Data and models}
+\label{sec:models}
+
+\paragraph{Data.}
+MELD \citep{poria2019meld} has lines of dialogue from the TV show \emph{Friends}. Each utterance has a transcript, an audio clip and one of seven emotion labels: anger, disgust, fear, joy, neutral, sadness, surprise. We use the official split, with 2,610 test utterances. About half of the test set is neutral, so we report weighted and macro F1. We split the official training set by dialogue into a classifier split of 8,004 utterances, used to train the text and audio models, and a separate gate split used only to train the gate. All choices (temperatures, the class-prior correction, thresholds) are fitted on the development set.
+
+\paragraph{Models.}
+All encoders are pretrained and frozen. We train only small heads and the gate, on CPU, so runs are deterministic. Each head outputs seven emotion probabilities. The gate is a small network (one hidden layer of 128 units, sigmoid output, 180,481 parameters) that reads a MiniLM sentence embedding \citep{wang2020minilm} and a pooled 1,024-dimensional WavLM-Large embedding \citep{chen2022wavlm}, and outputs a text weight $w \in (0,1)$. The fused prediction is
+\begin{equation}
+p = w\, p_{\text{text}} + (1 - w)\, p_{\text{audio}},
+\label{eq:fusion}
+\end{equation}
+followed by a class-prior correction that multiplies each class probability by its training frequency raised to a power $\alpha$ and renormalises ($\alpha$ fitted on dev: 0.25 and 0.5). The gate is trained on the gate split to minimise the class-weighted loss of the fused prediction, with early stopping on dev. We study two models (Table~\ref{tab:models}). The \emph{balanced} model (M1) has a linear text head on MiniLM and a linear audio head on all 25 WavLM-Large layers (mean and standard deviation pooled). The \emph{text-heavy} model (M5) reads RoBERTa-large features \citep{liu2019roberta} with dialogue context and has the same audio side. We train 10 gates (seeds) for M1 and 3 for M5.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Model & Gates & W-F1 & M-F1 \\
+\midrule
+M1 balanced & 10 & 58.8 & 41.1 \\
+M5 text-heavy & 3 & 63.6 & 46.5 \\
+\bottomrule
+\end{tabular}
+\caption{Test weighted and macro F1 (\%) of the learned-gate models with the class-prior correction. Without the correction, weighted F1 is 55.7 and 57.1. The published bcLSTM and DialogueRNN results on MELD are 59.25 and 60.25 weighted F1 \citep{poria2019meld}; our encoders differ, so the comparison is descriptive only.}
+\label{tab:models}
+\end{table}
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{The swap test.}
+Take one test clip and the emotion $c$ the model predicted for it. To measure the influence of the text, we replace the clip's text embedding with that of each donor clip in a pool, rerun the whole model including the gate, and record the score of class $c$. The text effect $E_{\text{text}}$ is the absolute value of the mean change in that score over all donors. The audio effect is computed the same way. The input with the larger effect is the \emph{swap winner}. The default pool is all 8,004 clips of the classifier split (donors whose embedding is identical to the clip's are excluded). We swap stored embeddings, which is what makes thousands of swaps per clip affordable. We use real clips as donors because zeros or silence are inputs the model never saw; on an earlier model, two such ``silencing'' methods gave conflicting answers (Appendix~\ref{app:earlier}).
+
+\paragraph{Agreement and baselines.}
+The gate's claim for a clip is ``text'' when $w > 0.5$. Agreement is the share of test clips where this claim equals the swap winner. The trivial baseline always answers the modality that wins most often on dev, which is text for both models. Gain is agreement minus that baseline. All intervals are 95\% intervals from 1,000 bootstrap draws that resample whole test dialogues, since clips in one conversation are not independent. Gates are averaged inside each draw, so the intervals do not include head-training variance.
+
+\paragraph{Why a weight can mislead: the fusion identity.}
+With the raw rule of Eq.~\ref{eq:fusion} and the gate held fixed during swaps, replacing the text changes the fused score by exactly $w\,d_{\text{text}}$, where $d_{\text{text}}$ is the gap between the text model's score for $c$ on this clip and its average score for $c$ over donors. We call $d$ the model's \emph{distinctiveness}: a confident model saying something unusual is highly distinctive. The audio effect is $(1-w)\,d_{\text{audio}}$. So text wins exactly when $w$ is above a break-even point $\tau = d_{\text{audio}} / (d_{\text{text}} + d_{\text{audio}})$, and $\tau$ is generally not 0.5. This is the Linear SHAP form \citep{lundberg2017unified} and the point made by \citet{kobayashi2020attention} for attention; we present it as known. It has a consequence for any agreement number: the weight is itself a factor in the effect it is compared with, so some agreement comes from the arithmetic, whatever the gate learned.
+
+\paragraph{Experiment 1: shuffled gate.}
+To measure how much agreement needs the right weight on the right clip, we give each test clip the weight of another clip, drawn by a random permutation. For each permutation $w'$ we recompute the fused prediction $c'$, the two distinctiveness values at $c'$, and the swap winner under $w'$ (raw rule, gate held fixed during swaps, so the winner is exactly what a model with weight $w'$ would produce), and score $w'$ against that winner. We average 200 permutations (20 inside each bootstrap draw). A first version kept each clip's original predicted class while shuffling. It showed a spurious learned advantage of 6.7 points, because the gate affects which class is predicted, and we replaced it before reading any further result.
+
+\paragraph{Experiment 2: comparison sets.}
+We rerun the swap test with four other donor sets of 50 clips each: four separate random draws (the baseline for using only 50 donors), 50 clips by the same speaker (available for 82.6\% of test clips), and the 50 nearest clips by cosine similarity in the gate's embeddings (MiniLM for text, pooled WavLM for audio). For each set we count the clips whose swap winner differs from the winner under the full pool.
+
+\paragraph{Experiment 3: controlled retraining.}
+This experiment asks what the gate responds to. We damage the audio model on purpose in known ways, keep everything else fixed, retrain only the gate, and watch how its weights move. Nothing is removed from the model; the text model, the data splits and the donors stay the same. In the balanced model we change only the audio model, in four ways, and retrain the gate each time with 3 seeds: \emph{less data} (audio head trained on 25\% of its data, three subsets); the same head with a temperature that restores the control's mean distinctiveness; \emph{sharper} and \emph{flatter} versions (temperature $T^*/2$ and $2T^*$ around the dev-optimal $T^* = 1.10$, so accuracy is unchanged); and \emph{wrong audio}, where a fixed 30\% of clips in every split get the audio of a clip from another dialogue. With controls this gives 33 gates. We measure the shift of the gate's average weight (in log-odds) and, per clip, how well $w$ ranks which model is right, as AUROC on clips where exactly one of the two models is correct (0.5 is chance). Two checks were added after these results and are labelled post hoc: the single fixed weight that minimises the gate's training loss in each condition, and a \emph{probe}, a network with the gate's exact architecture and inputs trained only to predict which model is correct (or which clips have wrong audio).
+
+\paragraph{Experiment 4: when to trust a gate reading.}
+A gate reading is worth trusting on a clip only if it survives a change of comparison set. We fitted a confidence score on dev, from features available without running swaps, to predict which claims survive, and compared it with the break-even rule: trust the claim more the further $w$ is from $\tau$. Claims are scored against the nearest-neighbour set, which was held out from fitting. We use a risk-coverage curve: keep the claims the score is most confident about, and measure the share of kept claims that are wrong; AURC is the area under that curve (lower is better).
+
+\section{Hypotheses}
+\label{sec:hyp}
+
+Table~\ref{tab:hyp} lists the hypotheses. Each analysis had its reading rule written in a protocol in the repository before it ran, except where marked post hoc. All of this work is exploratory: it reuses one test set many times, and we treat it that way.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{L{0.6cm}L{7.0cm}L{3.0cm}L{3.4cm}}
+\toprule
+& Hypothesis & Where it came from & Outcome \\
+\midrule
+H1 & The gate's weight names the swap winner more often than always answering text. & Proposal; tested at midterm & Balanced: yes, +20.8. Text-heavy: no, $-0.9$. \\
+H1b & If the gate learned per-clip influence, learned weights agree more than the same weights shuffled across clips. & Written before the run & Not supported: $-0.6$ and $-0.1$ points. \\
+H2 & Agreement falls when text and audio express conflicting emotions. & Proposal & Untested (Section~\ref{sec:future}). \\
+H3 & The swap winner is stable across comparison sets beyond what using 50 donors explains. & Stated here; rules written before the run & Not supported: 16.7\% vs 5.4\%. \\
+H4 & The gate follows the audio model's reliability: worse audio, less audio weight. & Written before the run & Supported in every condition. \\
+H5 & The gate detects clips with substituted audio. & Written before the run & Inconclusive: AUROC 0.52. \\
+H6 & A learned confidence score beats the break-even rule at picking trustworthy claims. & Written before the run & Not supported. \\
+\bottomrule
+\end{tabular}
+\caption{Hypotheses, their origin and outcome. Details in Section~\ref{sec:results}.}
+\label{tab:hyp}
+\end{table*}
+
+\section{Results and discussion}
+\label{sec:results}
+
+\subsection{Where the midterm left us}
+At the midterm, with the class-prior correction and the gate recomputed after each swap, the weight agreed with the swap winner on 73.6\% of clips in the balanced model, against 52.8\% for always answering text: a gain of +20.8 points [18.5, 23.1]. In the text-heavy model text wins the swap on 92.9\% of clips, and the weight agreed on 91.9\%, a gain of $-0.9$ [$-1.9$, $-0.0$]. So H1 held for the balanced model only. One clip shows what disagreement looks like. Rachel says ``Ross, didn't you say that there was an elevator in here?''. The gate puts 61\% of its weight on text. Swapping in other clips' text moves the predicted emotion's score by 0.023; swapping in other clips' audio moves it by 0.203, about nine times more. The text model was unsure (28\% for surprise) and the audio model was confident (69\% for neutral), so the audio pushed harder. This clip was chosen by a rule written before looking (the first of 127 clips where $w \geq 0.6$, the two models disagree, and the swap says audio). In the balanced model the gate and the swap test disagree on about one clip in four.
+
+\subsection{Agreement does not show per-clip learning}
+\label{sec:res-shuffle}
+The fusion identity says part of the agreement is built in. The shuffled gate measures how much. Under the raw rule with the gate held fixed, the learned gate agrees with the swap winner on 78.3\% of clips in the balanced model and the shuffled gate on 78.9\%. The difference is $-0.6$ points [$-1.7$, $+0.5$]. In the text-heavy model the numbers are 94.3\% and 94.4\% ($-0.1$ [$-0.6$, $+0.4$]); see Figure~\ref{fig:agree}a. H1b is not supported. The result was not guaranteed by the formula. The formula pushes agreement up for any weight, but nothing forces a shuffled gate to land within a point of the learned one; that we measured. The learned assignment does help prediction a little: balanced-model accuracy is 53.5\% [51.6, 55.5] with the learned gate and 50.8\% [49.0, 52.6] shuffled. The intervals overlap and we did not test the paired difference, so this is suggestive only. The text-heavy model barely differs (52.9\% vs 52.2\%).
+
+The 74\% and 78\% figures come from two versions of the test. 74\% uses the class-prior correction with the gate recomputed after each swap (the midterm definition). 78\% uses the raw rule with the gate held fixed, which is the version the shuffle control needs, because only there is the winner under a shuffled weight well defined. The raw rule with the gate recomputed gives 75\%.
+
+The first shuffled control we built is worth reporting as a negative result about method. Keeping each clip's original predicted class fixed while shuffling showed a 6.7-point advantage for the learned gate. The advantage came from the gate's effect on which class is predicted, and it disappeared once the prediction was recomputed. A shuffle control for a fusion weight has to recompute everything the weight touches.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_agreement_reference.pdf}
+\caption{(a) Agreement with the swap winner for the learned gate and for the same weights shuffled across clips (raw rule, gate held fixed during swaps). (b) Share of test clips whose swap winner differs from the full 8,004-clip pool when only 50 donors are used: the 50 most similar clips, or 50 random clips (the baseline for using only 50). Error bars: 95\% dialogue bootstrap.}
+\label{fig:agree}
+\end{figure*}
+
+\subsection{What mattered depends on the comparison}
+Every swap verdict is relative to its donors. Using 50 random donors instead of all 8,004 changes the winner on 5.4\% of balanced-model clips, and this rate is stable across four draws (5.2\% to 5.6\%). Using the 50 most similar clips changes it on 16.7\%, about 11 points above that baseline (Figure~\ref{fig:agree}b). In the text-heavy model the rates are 8.4\% and 3.9\%. With the gate held fixed during swaps, 14.3\% and 6.3\% still change, so most of the effect comes through the text and audio models, and the gate's reaction to its changed input accounts for a smaller part. Same-speaker donor sets behave like random ones (0.8 points above the baseline, interval including 0). Across the four swap-in sets, 22\% of balanced-model clips do not keep the same winner. Agreement across all clips stays at 73\% to 74\% for every set, so a stable average hides changes at the level of single clips, which is the level where explanations are given. H3 is not supported. The two sets answer different questions. The full pool asks how a clip compares with a typical clip, and the similar set asks how it compares with clips like it. A claim about which input mattered should say which comparison it uses.
+
+\subsection{What the gate learns}
+Table~\ref{tab:retrain} gives every condition in full, and Figure~\ref{fig:retrain}a shows the gate's average text weight after each change to the audio model. The control gate puts 58.5\% of its weight on text. Every change moved weight toward text: 77.5\% with less data, 68.5\% sharper, 67.1\% flatter, 77.0\% with wrong audio (sharper and flatter are compared with their own reference, 58.1\%). In log-odds the shifts are $+0.96$ (less data), $+0.93$ [0.90, 0.96] with the distinctiveness restored, positive for all three data subsets, $+0.34$ [0.30, 0.38] sharper, $+0.56$ [0.53, 0.59] flatter and $+1.36$ [1.29, 1.43] wrong audio. H4 is supported, with one caveat we found ourselves: the less-data audio model is not less accurate on test (47.9\% to 48.6\% vs 45.1\%). A post hoc check showed it is overconfident on the gate's training split (mean top probability 0.53 to 0.55 vs 0.47, higher loss), so in that condition the audio model got worse in likelihood while its accuracy held up. Sharpening and flattening move distinctiveness in opposite directions, but both raise the audio model's loss, and the gate turned the audio down in both. A gate trained on likelihood would do this. A gate that followed sharpness would have moved in opposite directions in the two cases.
+
+Does the gate learn a per-clip judgment or one overall mix? Post hoc, we compared each condition's learned shift with the shift of the best single fixed weight. The ratios (fixed over learned) are 1.16, 1.16, 0.98, 0.66 and 0.81, so in four of five conditions one constant moves about as far as the gate's average. The flatter condition is the exception, so the stricter rule we wrote for this check (all five within 25\%) is not met. Per clip, on clips where exactly one model is right, the control gate ranks them correctly with AUROC 0.588 [0.554, 0.623]. A probe with the same architecture and inputs, trained only for this question, reaches 0.642 [0.606, 0.676]; the difference is $+0.054$ [0.026, 0.079] (Figure~\ref{fig:retrain}b). So the inputs carry a little more per-clip information than the gate uses, and even the probe is weak. The probe is a comparable model trained for the task, and a different design might do better.
+
+The wrong-audio condition gives a sharp contrast. The gate shifted strongly toward text overall ($+1.36$), yet it could not find the clips with wrong audio: AUROC 0.522 [0.497, 0.546], so H5 is inconclusive. The probe did no better (0.513 [0.485, 0.541]), so these pooled embeddings barely carry that information, and the gate's miss says little about whether it ignores what it sees. The model still used the wrong audio: swap effects on those clips were 0.050 against 0.053 on clean clips. Influence tells you how much the model used an input. Whether the input was right is a separate question. In every retrained condition the learned gate's agreement exceeds the shuffled gate's by at most 1.1 points, so retraining never produced per-clip self-consistency.
+
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{L{4.0cm}cccccc}
+\toprule
+Condition (change to audio model) & Gates & Audio acc. & Shift [95\% CI] & Agrees & Excess [95\% CI] & Fixed/learned \\
+\midrule
+Control (refit of the original) & 3 & 45.1 & reference & 73.5 & $-0.7$ [$-1.9$, $0.5$] & \\
+Less data (25\% of training data) & 9 & 47.9 to 48.6 & $+0.96$ [0.92, 1.00] & 76.9 & $-1.7$ [$-2.2$, $-1.1$] & 1.16 \\
+Less data, distinctiveness restored & 9 & 47.9 to 48.6 & $+0.93$ [0.90, 0.96] & 77.6 & $-1.7$ [$-2.3$, $-1.1$] & 1.16 \\
+Sharper ($T^*/2$; vs.\ $T^*$ reference) & 3 & 45.1 & $+0.34$ [0.30, 0.38] & 58.5 & $-1.7$ [$-2.8$, $-0.5$] & 0.98 \\
+Flatter ($2T^*$; vs.\ $T^*$ reference) & 3 & 45.1 & $+0.56$ [0.53, 0.59] & 80.3 & $+1.1$ [0.1, 2.2] & 0.66 \\
+Wrong audio (30\% of clips) & 3 & 36.9 & $+1.36$ [1.29, 1.43] & 84.9 & $-0.1$ [$-1.1$, $0.8$] & 0.81 \\
+\bottomrule
+\end{tabular}
+\caption{Controlled retraining, all conditions (balanced model; the $T^*$ reference has 3 more gates, 33 in all). Audio acc.: the audio model's test accuracy (\%). Shift: change in the gate's mean log-odds of text weight from its reference. Agrees: agreement with the full-pool swap winner (\%, correction on, gate recomputed). Excess: learned minus shuffled gate (points). Fixed / learned: the best single fixed weight's shift divided by the learned gates' mean shift (post hoc).}
+\label{tab:retrain}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_retraining.pdf}
+\caption{Controlled retraining of the balanced model's gate. (a) Mean text weight on test after each change to the audio model (sharper and flatter are compared with their own reference, 58.1\%). (b) AUROC of the gate's weight and of a probe with the same architecture and inputs: which model is right (control condition) and which clips have wrong audio (wrong-audio condition). Error bars: 95\% dialogue bootstrap.}
+\label{fig:retrain}
+\end{figure*}
+
+\subsection{When to trust a gate reading}
+Reading the weight against the break-even point $\tau$ improves it. The rule $w > \tau$ matches the full swap test on 87\% (balanced) and 92\% (text-heavy) of clips; this follows from the identity, so we count it only as a consistency check. For confidence, ranking claims by their distance from $\tau$ beats ranking by distance from 0.5 in the balanced model: among the half of claims kept, wrong claims fall from 14.6\% to 11.1\% (AURC difference $-0.025$ [$-0.034$, $-0.016$]). The idea came from fitted coefficients, so its origin is post hoc; it was then compared under a rule written before the run. In the text-heavy model, the 0.5 cutoff and $\tau$ disagree on only 6\% of clips (22\% in the balanced model), and the break-even rule does not help there ($+0.007$ [0.001, 0.012]). The learned confidence score was slightly better than the break-even rule but did not reliably beat it: AURC difference $-0.008$ [$-0.018$, $0.001$] (balanced) and $-0.005$ [$-0.011$, $0.001$] (text-heavy). H6 is not supported. Its first apparent win ($-0.024$) came from a comparison set close to one used in fitting; once we refitted without nearest-neighbour donors and tested on them, the gain disappeared.
+
+\subsection{Claims we withdrew}
+Four claims from our working notes failed stronger controls and are withdrawn. (1) ``The weight ranks influence well'': its AUROC looked high (0.83 in the balanced model), but weights drawn at random also score above 0.5. (2) ``The gate is biased toward text'': the cutoff above 0.5 comes from the two models' distinctiveness. In M5 the text model is the more distinctive one. (3) A figure for the ``fraction of agreement that is mechanical versus learned'': a drop in correlation cannot be split into those two parts. (4) ``Similar clips move influence away from text'': this direction came from searching for text neighbours in the same space the text model reads. With a matched search, distinctiveness collapsed for both models equally.
+
+\paragraph{Checks on the numbers.}
+Every new analysis first reproduced an earlier result exactly (for example, the midterm swap effects to a difference of 0), and the retraining control refit reproduces the original audio model's dev probabilities exactly. 42 test clips share byte-identical audio with another clip. Every result was rerun without them, and the largest change was 0.007.
+
+\section{Response to feedback}
+\label{sec:feedback}
+
+\paragraph{Final presentation.}
+The professor wrote that the ablation study was confusing and needed a more thorough analysis. We never remove an input from the trained model in our main results, so the word could refer to two procedures: the swap test, which replaces one input with other clips' inputs, and the controlled retraining, which damages the audio model on purpose and retrains the gate. Section~\ref{sec:method} now explains each one step by step, including what is held fixed. For the retraining we added Table~\ref{tab:retrain}, which reports every condition with the audio model's accuracy, the gate's shift with its interval, agreement, the excess over the shuffled gate and the fixed-weight comparison, and the text discusses the one condition (less data) where the audio model did not get less accurate.
+
+Classmates made three suggestions, and we answer each with results we have.
+(1) \emph{Test $w \times d$, or masking one input, as the explanation and see whether it beats the shuffled gate.} On the version of the test with the raw rule and the gate held fixed, $w \times d$ reproduces the swap winner on every clip by construction, so beating the shuffled gate there (78.9\%) would say nothing. On the primary test (correction on, gate recomputed after each swap), comparing $w\,d_{\text{text}}$ with $(1-w)\,d_{\text{audio}}$, which is the rule $w > \tau$, matches the winner on 87.3\% of clips in the balanced model against 73.6\% for $w$ alone, and on 91.7\% against 91.9\% in the text-heavy model, where always answering text already gets 92.9\%. The catch is that $d$ comes from the donor pool, so this explanation uses part of the test's own inputs. Masking (silencing) was our first method, on an earlier model, and two versions of it disagreed (Appendix~\ref{app:earlier}).
+(2) \emph{Use speaker- or emotion-matched replacement clips so verdicts do not depend on which clip is swapped in.} We ran same-speaker sets for the 2,156 test clips whose speaker has at least 50 donor clips. Their winner differs from the full pool on 6.2\% of clips, close to the 5.4\% for random sets, against 16.7\% for the most similar clips. So matching on speaker gives stable verdicts, while matching on content does not. Emotion-matched sets were not run, and a matched set is still a choice of comparison that a claim has to name.
+(3) \emph{Compare the learned gate with a fixed weight or a constant 0.5 gate.} For prediction, a constant 0.5 gate (plain averaging) reaches 58.0 weighted F1 in the balanced model against 58.8 for the learned gate. For explanation, any constant above 0.5 names text on every clip, which is the always-text baseline (52.8\% agreement against 73.6\%), and a constant 0.5 names neither input. The best single fixed weight is in Table~\ref{tab:retrain}. The shuffled gate is the stricter form of this comparison, because it keeps the gate's real spread of weights and only breaks which clip gets which.
+
+\paragraph{Proposal.}
+The proposal lost points on novelty, risk and resources. Section~\ref{sec:related} names the closest papers, including two from 2026 \citep{moon2026quality,deshmukh2026gate}, and says what we take from each and what we add. The largest risk we hit was that our own headline number could be explained without per-clip learning; Section~\ref{sec:results} is our answer to it. The heads and gates train on CPU in about a minute per model, and the protocol for the 33 retrained gates estimated about two hours of compute for training and full-pool swaps. The midterm headline gain (+20.8) is kept, and we now explain why it does not mean the gate learned per-clip influence. We also corrected one rounding slip from the midterm report: the upper end of that interval is 23.1 (the midterm report said 23.2).
+
+\section{Conclusion and future work}
+\label{sec:future}
+
+\paragraph{Takeaways.}
+A fusion weight tells you how a model combines its inputs. By itself it does not tell you which input mattered for a given clip. In our models, agreement between the weight and an intervention is mostly what the fusion arithmetic produces for any weight; the verdict of the intervention depends on the comparison clips; and the trained gate mostly sets one overall mix, with a weak per-clip signal about which model is right. For anyone building a system that combines text and audio: do not report the largest weight as the explanation of a decision. Test what happens when each input changes, compare the gate against a shuffled version of itself, say which comparison clips you used, and judge confidence from the break-even point. Then decide what you can explain to users.
+
+\paragraph{Limitations.}
+We tested two related models that we built, on one dataset, in English, with scalar late fusion. Swaps act on stored embeddings, and the donors come from the classifier split, the same clips the text and audio models were trained on; we did not check whether this biases the effects. ``Which input mattered'' is defined by our swap test. We have no human labels of which input carried the emotion. Heads are shared across gates, so the intervals cover test-set sampling only. The analyses reuse one test set many times. Our gate is simpler than the published feature-level gates, so our findings do not transfer to them without separate tests.
+
+\paragraph{Next steps.}
+First, test the gate where text and tone can disagree, using human labels that our swap test never saw. MUStARD++ \citep{ray2022mustardpp} marks whether a sarcastic line's cue lives in the words (87 clips) or in the delivery (178 clips). The delivery type includes visual cues and is confounded with the TV show, so the cleanest test is within one show (61 vs 76 clips). The conflict experiment from our proposal (H2) is designed, with a protocol fixed and a 100-pair annotation package built, but the annotation has not been run. Second, give the gate more to work with, such as each model's prediction, and see whether it then learns which model to trust per clip; the probe result says the current inputs carry little of that. Third, apply the same audit to feature-level gates, where the identity no longer holds exactly, and to a published gated model with released code.
+
+\paragraph{New questions.}
+If a weight is not an explanation, what is the right per-clip explanation for late fusion, given that weight times distinctiveness is exact by construction and so cannot be validated in this setting? Which comparison set should be the default for a modality explanation, and can a claim be reported with its sensitivity to that choice? Can a gate be trained to track per-clip reliability without training it on the evaluation itself, which would be circular?
+
+\bibliography{refs}
+
+\appendix
+
+\section{The earlier model and silencing}
+\label{app:earlier}
+Before the models in Table~\ref{tab:models}, we used a simpler model: linear heads on MiniLM and on a single pooled 1,024-dimensional WavLM embedding, and a gate, trained on an earlier split with 3 seeds. Test weighted F1 was 49.1 (text), 36.8 (audio), 51.5 (average fusion), 51.5 (confidence rule) and 51.7 (learned gate). We removed one input at a time in two ways: replacing it with the mean embedding of the classifier split, or with the embedding of an empty string (text) or an all-zero waveform of the clip's length (audio). With mean replacement, the gate's weight agreed with the input whose removal changed the predicted class's probability more on 79.7\% of clips, against 78.3\% for always answering text: a gain of +1.4 points [$-0.7$, $+3.6$]. With empty input, the gate did worse than always answering text, $-3.2$ points [$-5.4$, $-1.0$]. The rank correlation between the weight and the effect gap was 0.73 and 0.61. A confidence rule ($w$ = text confidence over the sum of both confidences) agreed on 92.7\% of clips, but its weight is built from the same probabilities it mixes, so that agreement is partly structural. Two silencing methods that disagree on the sign of the gain are why we moved to swapping in real clips.
+
+\section{Additional swap-test results}
+\label{app:swap}
+\begin{table}[h]
+\centering\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\toprule
+Model & Rule & Text wins & Agrees & Gain [95\% CI] \\
+\midrule
+M1 & corrected & 52.8 & 73.6 & $+20.8$ [18.5, 23.1] \\
+M1 & raw & 54.2 & 75.4 & $+21.1$ [18.8, 23.6] \\
+M5 & corrected & 92.9 & 91.9 & $-0.9$ [$-1.9$, $-0.0$] \\
+M5 & raw & 95.2 & 93.6 & $-1.6$ [$-2.6$, $-0.6$] \\
+\bottomrule
+\end{tabular}
+\caption{Swap test with the gate recomputed after each swap, full donor pool. ``Raw'' omits the class-prior correction. Gain is agreement minus always answering text.}
+\end{table}
+
+\section{Reproducibility}
+{\raggedright Code, protocols and results are in the repository. Every number in this report comes from a file in \texttt{results/}: model scores (\texttt{harness\_models.csv}, \texttt{baselines\_summary.csv}), midterm agreement (\texttt{corrected\_rule\_swap\_M1.csv}, \texttt{\_M5.csv}), the shuffled gate and accuracy (\texttt{decomposition\_null\_v2.csv}), the break-even rule (\texttt{decomposition.csv}), comparison sets (\texttt{reference\_sensitivity\_v4.csv}, \texttt{reference\_sensitivity.csv}), retraining (\texttt{controlled\_series.csv}, \texttt{controlled\_series\_posthoc.csv}, \texttt{slide\_numbers.csv}), confidence scores (\texttt{selective\_attribution\_v2.csv}), the earlier model (\texttt{bootstrap\_ci.csv}). Protocols are in \texttt{docs/*\_protocol.md}, each with the date it was written relative to its run. Figures are drawn from these files by \texttt{docs/final\_report/make\_figures.py}.\par}
+
+\end{document}
