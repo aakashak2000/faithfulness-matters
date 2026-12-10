@@ -1,0 +1,140 @@
+\begin{thebibliography}{19}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Cao et~al.(2024)}]{cao2024pdf}
+Bing Cao et~al. 2024.
+\newblock Predictive dynamic fusion.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning}.
+\newblock ArXiv:2406.04802.
+
+\bibitem[{Chen et~al.(2022)}]{chen2022wavlm}
+Sanyuan Chen et~al. 2022.
+\newblock {WavLM}: Large-scale self-supervised pre-training for full stack
+  speech processing.
+\newblock \emph{IEEE Journal of Selected Topics in Signal Processing},
+  16(6):1505--1518.
+
+\bibitem[{Deshmukh et~al.(2026)Deshmukh, Brenner, Scherf, and
+  Kn{\"o}sche}]{deshmukh2026gate}
+Shrivatsa Deshmukh, Sasha Brenner, Nico Scherf, and Thomas~R. Kn{\"o}sche.
+  2026.
+\newblock Gate-based feature importance in simulation-based inference for
+  {EEG}: A cautionary tale.
+\newblock \emph{arXiv preprint arXiv:2610.30364}.
+
+\bibitem[{Gat et~al.(2021)Gat, Schwartz, and Schwing}]{gat2021perceptual}
+Itai Gat, Idan Schwartz, and Alexander Schwing. 2021.
+\newblock Perceptual score: What data modalities does your model perceive?
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~34.
+
+\bibitem[{He and Xiao(2026)}]{he2026lpgnet}
+Zhining He and Yang Xiao. 2026.
+\newblock \href {https://doi.org/10.1007/s00034-026-03547-w} {{LPGNet}: A
+  lightweight network with parallel attention and gated fusion for multimodal
+  emotion recognition}.
+\newblock \emph{Circuits, Systems, and Signal Processing}, 45(9):7634--7652.
+\newblock ArXiv:2508.08925.
+
+\bibitem[{Hessel and Lee(2020)}]{hessel2020emap}
+Jack Hessel and Lillian Lee. 2020.
+\newblock Does my multimodal model learn cross-modal interactions? it's harder
+  to tell than you might think!
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in
+  Natural Language Processing}.
+
+\bibitem[{Jacovi and Goldberg(2020)}]{jacovi2020faithful}
+Alon Jacovi and Yoav Goldberg. 2020.
+\newblock Towards faithfully interpretable {NLP} systems: How should we define
+  and evaluate faithfulness?
+\newblock In \emph{Proceedings of the 58th Annual Meeting of the Association
+  for Computational Linguistics}, pages 4198--4205.
+
+\bibitem[{Jain and Wallace(2019)}]{jain2019attention}
+Sarthak Jain and Byron~C. Wallace. 2019.
+\newblock Attention is not explanation.
+\newblock In \emph{Proceedings of the 2019 Conference of the North American
+  Chapter of the Association for Computational Linguistics}, pages 3543--3556.
+
+\bibitem[{Jin et~al.(2021)Jin, Sanjabi, Nie, Tan, Ren, and Firooz}]{jin2021msd}
+Woojeong Jin, Maziar Sanjabi, Shaoliang Nie, Liang Tan, Xiang Ren, and Hamed
+  Firooz. 2021.
+\newblock {MSD}: Saliency-aware knowledge distillation for multimodal
+  understanding.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP 2021}.
+
+\bibitem[{Kobayashi et~al.(2020)Kobayashi, Kuribayashi, Yokoi, and
+  Inui}]{kobayashi2020attention}
+Goro Kobayashi, Tatsuki Kuribayashi, Sho Yokoi, and Kentaro Inui. 2020.
+\newblock Attention is not only a weight: Analyzing transformers with vector
+  norms.
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in
+  Natural Language Processing}.
+
+\bibitem[{Liu et~al.(2020)Liu, Li, and Meng}]{liu2020group}
+Pengfei Liu, Kun Li, and Helen Meng. 2020.
+\newblock Group gated fusion on attention-based bidirectional alignment for
+  multimodal emotion recognition.
+\newblock In \emph{Proceedings of Interspeech 2020}.
+\newblock ArXiv:2201.06309.
+
+\bibitem[{Liu et~al.(2019)Liu, Ott, Goyal, Du, Joshi, Chen, Levy, Lewis,
+  Zettlemoyer, and Stoyanov}]{liu2019roberta}
+Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du, Mandar Joshi, Danqi Chen, Omer
+  Levy, Mike Lewis, Luke Zettlemoyer, and Veselin Stoyanov. 2019.
+\newblock {RoBERTa}: A robustly optimized {BERT} pretraining approach.
+\newblock \emph{arXiv preprint arXiv:1907.11692}.
+
+\bibitem[{Lundberg and Lee(2017)}]{lundberg2017unified}
+Scott~M. Lundberg and Su-In Lee. 2017.
+\newblock A unified approach to interpreting model predictions.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~30.
+
+\bibitem[{Moon et~al.(2026)Moon, Pillai, and Campbell}]{moon2026quality}
+Jaden Moon, Arvind Pillai, and Andrew Campbell. 2026.
+\newblock When does quality-aware multimodal fusion matter? a leakage-safe
+  diagnostic for decision-level dependence.
+\newblock In \emph{Proceedings of Interspeech 2026}.
+\newblock ArXiv:2606.26473.
+
+\bibitem[{Poria et~al.(2019)Poria, Hazarika, Majumder, Naik, Cambria, and
+  Mihalcea}]{poria2019meld}
+Soujanya Poria, Devamanyu Hazarika, Navonil Majumder, Gautam Naik, Erik
+  Cambria, and Rada Mihalcea. 2019.
+\newblock {MELD}: A multimodal multi-party dataset for emotion recognition in
+  conversations.
+\newblock In \emph{Proceedings of the 57th Annual Meeting of the Association
+  for Computational Linguistics}, pages 527--536.
+
+\bibitem[{Ray et~al.(2022)Ray, Mishra, Nunna, and
+  Bhattacharyya}]{ray2022mustardpp}
+Anupama Ray, Shubham Mishra, Apoorva Nunna, and Pushpak Bhattacharyya. 2022.
+\newblock A multimodal corpus for emotion recognition in sarcasm.
+\newblock In \emph{Proceedings of the Thirteenth Language Resources and
+  Evaluation Conference}.
+
+\bibitem[{Wang et~al.(2020)Wang, Wei, Dong, Bao, Yang, and
+  Zhou}]{wang2020minilm}
+Wenhui Wang, Furu Wei, Li~Dong, Hangbo Bao, Nan Yang, and Ming Zhou. 2020.
+\newblock {MiniLM}: Deep self-attention distillation for task-agnostic
+  compression of pre-trained transformers.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~33.
+
+\bibitem[{Wiegreffe and Pinter(2019)}]{wiegreffe2019attention}
+Sarah Wiegreffe and Yuval Pinter. 2019.
+\newblock Attention is not not explanation.
+\newblock In \emph{Proceedings of the 2019 Conference on Empirical Methods in
+  Natural Language Processing and the 9th International Joint Conference on
+  Natural Language Processing}, pages 11--20.
+
+\bibitem[{Zhang et~al.(2023)}]{zhang2023qmf}
+Qingyang Zhang et~al. 2023.
+\newblock Provable dynamic fusion for low-quality multimodal data.
+\newblock In \emph{Proceedings of the 40th International Conference on Machine
+  Learning}.
+
+\end{thebibliography}
