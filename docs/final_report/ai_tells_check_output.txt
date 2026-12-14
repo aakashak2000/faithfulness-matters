@@ -1,6 +1,6 @@
 
 0 flagged items; counts: {}
-rule-of-three lists for manual review: 16
+rule-of-three lists for manual review: 18
     each of the two, clip by clip, and the final guess is
     004 training clips, rerun the model, and see how far the
     Shuffled weights, input replacement and the weight times contribution
@@ -12,9 +12,11 @@ rule-of-three lists for manual review: 16
     only the audio model, in four ways, and retrain the gate each
     Hypotheses, their origin and outcome
     At the midterm, with the class-prior correction and the gate recomputed after
+    part of the system, holds everything else fixed, and measures what changes
+    what stays fixed, the question and the answer
     or masking one input, as the explanation and see whether it beats
     was our first method, on an earlier model, and two versions of it
     lost points on novelty, risk and resources
     In our models, agreement between the weight and an intervention is mostly
     is designed, with a protocol fixed and a 100-pair annotation package
-sentences: 299, share with 8 to 20 words: 0.47, shortest 3, longest 182
+sentences: 326, share with 8 to 20 words: 0.46, shortest 3, longest 90
